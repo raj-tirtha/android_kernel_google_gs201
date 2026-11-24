@@ -268,9 +268,6 @@ static int lwis_release(struct inode *node, struct file *fp)
 
 	dev_info(lwis_dev->dev, "Closing instance %d\n", iminor(node));
 
-	/* Release the allocator and its cache */
-	lwis_allocator_release(lwis_dev);
-
 	mutex_lock(&lwis_dev->client_lock);
 	release_client(lwis_client);
 	/* Release power if client closed without power down called */
@@ -312,6 +309,9 @@ static int lwis_release(struct inode *node, struct file *fp)
 		if (lwis_dev->vops.close != NULL)
 			lwis_dev->vops.close(lwis_dev);
 	}
+
+	/* Keep the allocator alive through timer and worker cleanup. */
+	lwis_allocator_release(lwis_dev);
 
 	return rc;
 }
