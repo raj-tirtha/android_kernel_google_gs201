@@ -531,7 +531,9 @@ static int google_init_ratio(struct bcl_device *data, enum SUBSYSTEM_SOURCE idx)
 		__raw_writel(data->core_conf[idx].vdroop_flt, addr);
 	}
 	addr = data->core_conf[idx].base_mem + CLKDIVSTEP;
-	__raw_writel(data->core_conf[idx].clkdivstep, addr);
+	/* penguin-tensor: never clock-divide the GPU on vdroop (6.12 Mali DATA_INVALID_FAULT on worn batteries) */
+	__raw_writel(idx == SUBSYSTEM_GPU ? (data->core_conf[idx].clkdivstep & ~0x1u)
+					  : data->core_conf[idx].clkdivstep, addr);
 	addr = data->core_conf[idx].base_mem + CLKOUT;
 	__raw_writel(data->core_conf[idx].clk_out, addr);
 	data->core_conf[idx].clk_stats = __raw_readl(data->core_conf[idx].base_mem +
