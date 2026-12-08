@@ -782,6 +782,7 @@ int __acpm_ipc_send_data(unsigned int channel_id, struct ipc_config *cfg, bool w
 		unsigned int saved_debug_log_level = acpm_debug->debug_log_level;
 retry:
 		timeout = sched_clock() + IPC_TIMEOUT;
+		cnt_10us = 0;
 		timeout_flag = false;
 		do {
 			check_response(channel, cfg);
@@ -829,7 +830,6 @@ retry:
 					++retry_cnt;
 					continue;
 				}
-				cnt_10us = 0;
 			} else {
 				if (w_mode) {
 					/*assume at least 50us delay here*/
