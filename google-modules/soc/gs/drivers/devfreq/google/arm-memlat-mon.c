@@ -120,27 +120,30 @@ static DEFINE_PER_CPU(struct memlat_cpu_grp*, cpu_grp_p);
 
 #define MAX_COUNT_LIM 0xFFFFFFFFFFFFFFFF
 
-int get_ev_data(int cpu, int inst_ev, int cyc_ev, int stall_ev, int cachemiss_ev,
-				      unsigned long *inst, unsigned long *cyc,
-				      unsigned long *stall, unsigned long *cachemiss)
+/* Match the vendor scheduler's 11-argument call (cpufreq_gov.c). The old
+ * 9-argument form made every call fail, so pmu_limit_enable was turned off. */
+int get_ev_data(int cpu, unsigned long *inst, unsigned long *cyc,
+		unsigned long *stall, unsigned long *l2_cachemiss,
+		unsigned long *l3_cachemiss, unsigned long *mem_stall,
+		unsigned long *l2_cache_wb, unsigned long *l3_cache_access,
+		unsigned long *mem_count, unsigned long *cpu_freq)
 {
 	struct memlat_cpu_grp *cpu_grp = per_cpu(cpu_grp_p, cpu);
-	struct memlat_mon *mons = cpu_grp->mons;
-	struct cpu_data *cpu_data = to_cpu_data(cpu_grp, cpu);
+	struct cpu_data *cpu_data;
 
-	if (cpu_grp->common_ev_ids[INST_IDX] != inst_ev ||
-	    cpu_grp->common_ev_ids[CYC_IDX] != cyc_ev ||
-	    cpu_grp->common_ev_ids[STALL_IDX] != stall_ev ||
-	    mons->miss_ev_id != cachemiss_ev)
-		return -EINVAL;
+	if (!cpu_grp || !cpu_grp->initialized || !cpu_grp->cpus_data)
+		return -ENODEV;
+	cpu_data = to_cpu_data(cpu_grp, cpu);
 
 	spin_lock(&cpu_data->pmu_lock);
 	*inst = cpu_data->inst;
 	*cyc = cpu_data->cyc;
 	*stall = cpu_data->stall;
-	*cachemiss = cpu_data->cachemiss;
+	*l3_cachemiss = cpu_data->cachemiss;
+	*mem_stall = cpu_data->stall;
+	*cpu_freq = cpu_data->freq;
 	spin_unlock(&cpu_data->pmu_lock);
-
+	*l2_cachemiss = 0; *l2_cache_wb = 0; *l3_cache_access = 0; *mem_count = 0;
 	return 0;
 }
 EXPORT_SYMBOL(get_ev_data);
