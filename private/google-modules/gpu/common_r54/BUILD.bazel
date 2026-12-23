@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-2.0
+# r54p3 (A17 CP3A.260905.009) copy of common/ for the CSF mali_kbase (cheetah).
+# borr_mali_kbase/mali_pixel keep using common/ (r52p0); memory_group_manager.h
+# differs only in comments, so the mali_pixel <-> mali_kbase ABI is unchanged.
+
+filegroup(
+    name = "headers",
+    srcs = glob([
+        "**/*.h",
+    ]),
+    visibility = [
+        "//private/devices/google:__subpackages__",
+        "//private/google-modules/gpu:__subpackages__",
+    ],
+)

@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Copyright (C) 2023 Google LLC
+
+try-import %workspace%/.d1.bazelrc
+try-import %workspace%/.d2.bazelrc
+try-import %workspace%/.d3.bazelrc
+try-import %workspace%/.d4.bazelrc
+
+build:raviole --//private/google-modules/soc/gs:gs_kernel_build=//private/google-modules/soc/gs:slider
+build:raviole --//private/google-modules/soc/gs:gs_soc_module=//private/google-modules/soc/gs:gs101_soc
+
+# cheetah (gs201 / Pixel 7 Pro) -- local port
+build:cheetah --//private/google-modules/soc/gs:gs_kernel_build=//private/google-modules/soc/gs:cheetah
+build:cheetah --//private/google-modules/soc/gs:gs_soc_module=//private/google-modules/soc/gs:gs201_soc
+build:cheetah --config=stamp
+build:cheetah --defconfig_fragment=//private/google-modules/soc/gs:arch/arm64/configs/cheetah_localversion_defconfig
+
+build --flag_alias=extract_symbol_list=//private/google-modules/soc/gs:extract_symbol_list
+
+build:pixel_debug_common --notrim
+build:pixel_debug_common --nokmi_symbol_list_strict_mode
+build:pixel_debug_common --nokmi_symbol_list_violations_check

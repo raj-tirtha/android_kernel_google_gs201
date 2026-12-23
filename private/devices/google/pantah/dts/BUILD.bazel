@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# cheetah (Pixel 7 Pro) device trees for android17-6.18 -- local port.
+# gs201/ is a symlink to //private/devices/google/gs201/dts.
+
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
+load("@rules_devicetree//devicetree:devicetree_library.bzl", "devicetree_library")
+load("@rules_devicetree//devicetree:dtb.bzl", "dtb")
+load("@rules_devicetree//devicetree:dtb_composite.bzl", "dtb_composite")
+load("@rules_devicetree//devicetree:dtbo.bzl", "dtbo")
+load("//build/kernel/kleaf:kernel.bzl", "dtb_image", "dtbo_image")
+
+package(
+    default_visibility = [
+        "//private/devices/google:__subpackages__",
+        "//private/google-modules/soc/gs:__pkg__",
+    ],
+)
+
+_GS201_DTBS = [
+    "gs201-a0",
+    "gs201-b0",
+    "gs201-b0_v2-ipop",
+]
+
+_CHEETAH_DTBOS = [
+    "gs201-cheetah-proto1",
+    "gs201-cheetah-proto1_1",
+    "gs201-cheetah-proto1_1-wingboard",
+    "gs201-cheetah-evt1",
+    "gs201-cheetah-evt1-wingboard",
+    "gs201-cheetah-evt1-nfc",
+    "gs201-cheetah-evt1_1",
+    "gs201-cheetah-evt1_1-wingboard",
+    "gs201-cheetah-dvt1",
+    "gs201-cheetah-pvt1",
+    "gs201-cheetah-mp",
+]
+
+devicetree_library(
+    name = "dtsi",
+    hdrs = glob([
+        "*.dtsi",
+        "gs201/*.dtsi",
+        "gs201/*.h",
+    ]),
+    includes = ["."],
+    deps = ["//private/google-modules/soc/gs:dtc_includes"],
+)
+
+[dtb(
+    name = name + ".dtb",
+    srcs = ["gs201/" + name + ".dts"],
+    generate_symbols = True,
+    deps = [":dtsi"],
+) for name in _GS201_DTBS]
+
+# rules_devicetree's dtbo() only accepts .dtso sources; the 6.1 overlays are .dts.
+[copy_file(
+    name = name + "_dtso",
+    src = name + ".dts",
+    out = name + ".dtso",
+) for name in _CHEETAH_DTBOS]
+
+[dtbo(
+    name = name + ".dtbo",
+    srcs = [name + ".dtso"],
+    deps = [":dtsi"],
+) for name in _CHEETAH_DTBOS]
+
+# Build-time check that the production overlay applies to the base DT.
+dtb_composite(
+    name = "gs201-cheetah-mp-gs201-b0.dtb",
+    base = "gs201-b0.dtb",
+    overlays = ["gs201-cheetah-mp.dtbo"],
+)
+
+filegroup(
+    name = "dtbs",
+    srcs = [name + ".dtb" for name in _GS201_DTBS],
+)
+
+filegroup(
+    name = "dtbos",
+    srcs = [name + ".dtbo" for name in _CHEETAH_DTBOS],
+)
+
+dtb_image(
+    name = "cheetah_dtb",
+    srcs = [":dtbs"],
+    out = "dtb.img",
+)
+
+dtbo_image(
+    name = "cheetah_dtbo",
+    srcs = [":dtbos"],
+    opts = [
+        "--page_size=4096",
+        "--id=/:board_id",
+        "--rev=/:board_rev",
+    ],
+)

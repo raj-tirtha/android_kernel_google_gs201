@@ -1,0 +1,20 @@
+{
+    "homepage": "https://github.com/axboe/liburing",
+    "maintainers": [
+        {
+            "email": "maennich@google.com",
+            "github": "metti",
+            "github_user_id": 184796,
+            "name": "Matthias Maennich"
+        }
+    ],
+    "repository": [
+        "github:axboe/liburing"
+    ],
+    "versions": [
+        "2.5",
+        "2.10",
+        "2.14"
+    ],
+    "yanked_versions": {}
+}

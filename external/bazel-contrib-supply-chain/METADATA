@@ -1,0 +1,16 @@
+name: "bazel-contrib-supply-chain"
+description: "Supply-chain rules for Bazel"
+third_party {
+  license_type: NOTICE
+  last_upgrade_date {
+    year: 2025
+    month: 8
+    day: 13
+  }
+  identifier {
+    type: "Git"
+    value: "https://github.com/bazel-contrib/supply-chain"
+    version: "16d3636503939b77c00c832e2546c98497eb8ab3"
+    closest_version: "v0.0.2"
+  }
+}

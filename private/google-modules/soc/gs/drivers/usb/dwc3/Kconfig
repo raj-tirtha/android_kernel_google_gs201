@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0
+
+if USB_DWC3
+
+config USB_DWC3_EXYNOS_GS
+	tristate "GS Platform"
+	depends on (USB_DWC3 || COMPILE_TEST) && OF
+	help
+	  'USB_DWC3_EXYNOS_GS' is glue layer which can be used with
+	  Synopsys DWC3 controller on GS SoCs. Say 'Y' or 'M'
+	  if you have one such devices.
+
+config USB_DWC3_EXYNOS_GS_HOST_NEEDS_AOC
+	bool "USB host mode waits for the AoC USB offload driver"
+	depends on USB_DWC3_EXYNOS_GS
+	default y
+	help
+	  Host mode only starts after the AoC USB audio offload driver
+	  (aoc_usb_driver) calls dwc3_otg_host_ready(true). Say N when that
+	  driver is not built, or USB host mode (OTG devices, USB-C audio)
+	  never starts.
+
+endif

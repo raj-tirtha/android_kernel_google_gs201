@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-2.0
+
+config GOOGLE_EH
+        tristate "Google Emerald Hill compression engine driver"
+        depends on 64BIT
+        default n
+
+config GOOGLE_EH_CFIFO_DST_BUFFER_3KB
+        bool "Use 3KB destination buffers on compression FIFO entries"
+        depends on GOOGLE_EH
+        default y
+
+config GOOGLE_EH_DCMD_STATUS_IN_MEMORY
+        bool "Use memory location for decompress status"
+        depends on GOOGLE_EH
+        default n
+
+config GOOGLE_EH_DEBUG
+        bool "Enable debugging for Google Emerald Hill driver"
+        depends on GOOGLE_EH
+        default n
+
+config ZCOMP_EH_GKI
+        tristate "Emerald Hill (lz77eh) compression backend for GKI zram"
+        depends on GOOGLE_EH && ZRAM
+        default n
+        help
+          Registers the "lz77eh" algorithm with the GKI zram driver through
+          zcomp_register_backend(), so zram pages are compressed by the
+          Emerald Hill engine (what stock gs201 does with zram_gs/zcomp_eh).

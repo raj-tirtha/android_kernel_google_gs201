@@ -1,0 +1,732 @@
+# SPDX-License-Identifier: GPL-2.0
+
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_python//python:defs.bzl", "py_binary")
+load("@kleaf//build/kernel/kleaf:hermetic_tools.bzl", "hermetic_genrule")
+load("@rules_devicetree//devicetree:devicetree_library.bzl", "devicetree_library")
+load("@rules_pkg//pkg:install.bzl", "pkg_install")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
+load("//build/kernel/kleaf:constants.bzl", "COMMON_KCFLAGS")
+load(
+    "//build/kernel/kleaf:kernel.bzl",
+    "checkpatch",
+    "dtb_image",
+    "dtbo_image",
+    "initramfs",
+    "kernel_abi",
+    "kernel_build",
+    "kernel_module",
+    "kernel_module_group",
+    "kernel_modules_install",
+    "kernel_unstripped_modules_archive",
+    "merged_kernel_uapi_headers",
+    "vendor_boot_image",
+    "vendor_dlkm_image",
+)
+load(":cheetah.bzl", "GS201_SOC_OUTS", "cheetah_vendor_dlkm_modules_list")
+load(
+    ":slider.bzl",
+    "SLIDER_DIST_GKI_MODULES",
+    "SLIDER_MODULE_OUTS",
+    "slider_vendor_dlkm_modules_list",
+)
+
+package(
+    default_visibility = [
+        "//private/devices/google:__subpackages__",
+        "//private/google-modules:__subpackages__",
+    ],
+)
+
+checkpatch(
+    name = "checkpatch",
+    checkpatch_pl = "//common:scripts/checkpatch.pl",
+)
+
+label_flag(
+    name = "gs_kernel_build",
+    build_setting_default = ":slider",
+)
+
+label_flag(
+    name = "gs_soc_module",
+    build_setting_default = ":gs101_soc",
+)
+
+filegroup(
+    name = "gs_soc.kconfig",
+    srcs = glob([
+        "**/Kconfig",
+    ]) + [
+        "Kconfig.ext",
+        "Kconfig.ext_modules",
+    ],
+)
+
+filegroup(
+    name = "gs.dt-bindings",
+    srcs = glob([
+        "include/dt-bindings/**",
+    ]),
+)
+
+devicetree_library(
+    name = "dtc_includes_override",
+    hdrs = [":gs.dt-bindings"],
+    includes = [
+        "include",
+    ],
+)
+
+devicetree_library(
+    name = "dtc_includes",
+    deps = [
+        # do not sort
+        ":dtc_includes_override",
+        "//common:dtc_includes_aarch64",
+    ],
+)
+
+filegroup(
+    name = "gs_soc_sources",
+    srcs = glob(
+        ["**"],
+        exclude = [
+            ".*",
+            ".*/**",
+            "BUILD.bazel",
+            "**/*.bzl",
+            "build.config.*",
+        ],
+    ),
+)
+
+filegroup(
+    name = "gs_soc_headers",
+    srcs = glob([
+        # Standard pixel headers
+        "include/**/*.h",
+    ] + [
+        # List of headers needed by external modules
+        "drivers/dma-buf/heaps/deferred-free-helper.h",
+        "drivers/dma-buf/heaps/samsung/samsung-dma-heap.h",
+        "drivers/usb/typec/tcpm/google/tcpci_max77759.h",
+        "drivers/usb/typec/tcpm/google/usb_psy.h",
+
+        # Needed for external modules to include in their makefiles
+        "Makefile.include",
+    ]),
+)
+
+kernel_module_group(
+    name = "slider_ext_modules",
+    srcs = [
+        # do not sort
+        "//private/google-modules/soc/gs:gs101_soc",
+        "//private/google-modules/display:samsung",
+        "//private/google-modules/wlan/bcmdhd4389",
+        "//private/google-modules/gpu/borr_mali_kbase:mali_kbase",
+        "//private/google-modules/gpu/mali_pixel",
+        "//private/google-modules/lwis",
+        "//private/google-modules/edgetpu/abrolhos/drivers/edgetpu:edgetpu.abrolhos",
+        "//private/google-modules/bms",
+        "//private/google-modules/bms/misc:bms-misc",
+        "//private/google-modules/amplifiers/snd_soc_wm_adsp:snd-soc-wm-adsp",
+        "//private/google-modules/amplifiers/drv2624",
+        "//private/google-modules/amplifiers/cs40l25",
+        "//private/google-modules/amplifiers/cs40l26",
+        "//private/google-modules/amplifiers/cs35l41",
+        "//private/google-modules/amplifiers/audiometrics",
+        "//private/google-modules/aoc",
+        "//private/google-modules/aoc/alsa",
+        "//private/google-modules/touch/common:touch.common",
+        "//private/google-modules/touch/fts/ftm5",
+        "//private/google-modules/touch/sec",
+        "//private/google-modules/trusty",
+        "//private/google-modules/power/mitigation:bcl",
+        "//private/google-modules/power/reset",
+        "//private/google-modules/bluetooth/broadcom:bluetooth.broadcom",
+        "//private/google-modules/nfc",
+        "//private/google-modules/video/gchips:video.gchips",
+        "//private/google-modules/uwb/kernel:uwb.dw3000",
+    ],
+)
+
+kernel_build(
+    name = "slider",
+    srcs = glob([
+        "build.config.*",
+        "**/Kconfig",
+    ]) + [
+        # keep sorted
+        "Kconfig.ext",
+        "Kconfig.ext_modules",
+        "arch/arm64/configs/slider_gki.fragment",
+        "//common:kernel_aarch64_sources",
+        "//private/google-modules/bms/misc:bms-misc.kconfig",
+        "//private/google-modules/power/mitigation:bcl.kconfig",
+        "//private/google-modules/power/reset:reset.kconfig",
+        "//private/google-modules/touch/common:common.kconfig",
+        "//private/google-modules/touch/fts/ftm5:ftm5.kconfig",
+        "//private/google-modules/touch/sec:sec.kconfig",
+        "//private/google-modules/trusty:trusty.kconfig",
+        "//private/google-modules/video/gchips:video.gchips.kconfig",
+    ],
+    outs = [],
+    additional_kmi_symbol_lists = ["//common:aarch64_additional_kmi_symbol_lists"],
+    base_kernel = "//common:kernel_aarch64",
+    build_config = "build.config.slider",
+    collect_unstripped_modules = True,
+    defconfig_fragments = ["arch/arm64/configs/slider_gki.fragment"],
+    kcflags = COMMON_KCFLAGS,
+    kconfig_ext = "Kconfig.ext",
+    kmi_symbol_list = "//common:gki/aarch64/symbols/pixel",
+    make_goals = [
+        "modules",
+    ],
+    makefile = "//common:Makefile",
+    module_outs = SLIDER_MODULE_OUTS,
+    strip_modules = True,
+    trim_nonlisted_kmi = False,
+)
+
+kernel_abi(
+    name = "slider_abi",
+    kernel_build = ":slider",
+    kernel_modules = [":slider_ext_modules"],
+    kmi_symbol_list_add_only = True,
+    module_grouping = False,
+)
+
+kernel_module(
+    name = "gs101_soc",
+    srcs = [
+        "//private/google-modules/bms/misc:headers",
+        "//private/google-modules/soc/gs:gs_soc_sources",
+        "//private/google-modules/trusty:headers",
+    ],
+    outs = [
+        # keep sorted
+        "drivers/bts/bts.ko",
+        "drivers/char/hw_random/exyswd-rng.ko",
+        "drivers/clk/gs/clk_exynos_gs.ko",
+        "drivers/clocksource/exynos_mct.ko",
+        "drivers/cpufreq/exynos-acme.ko",
+        "drivers/devfreq/google/arm-memlat-mon.ko",
+        "drivers/devfreq/google/exynos_devfreq.ko",
+        "drivers/devfreq/google/governor_memlat.ko",
+        "drivers/devfreq/google/memlat-devfreq.ko",
+        "drivers/dma-buf/heaps/deferred-free-helper.ko",
+        "drivers/dma-buf/heaps/page_pool.ko",
+        "drivers/dma-buf/heaps/samsung/samsung_dma_heap.ko",
+        "drivers/dma/pl330.ko",
+        "drivers/dma/samsung-dma.ko",
+        "drivers/gpu/exynos/g2d/g2d.ko",
+        "drivers/i2c/busses/i2c-acpm.ko",
+        "drivers/i2c/busses/i2c-exynos5.ko",
+        "drivers/iio/power/odpm.ko",
+        "drivers/input/fingerprint/goodixfp.ko",
+        "drivers/input/keycombo.ko",
+        "drivers/input/keydebug.ko",
+        "drivers/input/misc/vl53l1/stmvl53l1.ko",
+        "drivers/iommu/kvm-dummy-iommu.ko",
+        "drivers/iommu/samsung-iommu-group.ko",
+        "drivers/iommu/samsung-secure-iova.ko",
+        "drivers/iommu/samsung_iommu.ko",
+        "drivers/media/platform/exynos/mfc/exynos_mfc.ko",
+        "drivers/media/platform/exynos/smfc/smfc.ko",
+        "drivers/mfd/s2mpg10-mfd.ko",
+        "drivers/mfd/s2mpg11-mfd.ko",
+        "drivers/mfd/s2mpg1x-gpio.ko",
+        "drivers/mfd/slg51000-core.ko",
+        "drivers/misc/bbdpl/bcm47765.ko",
+        "drivers/misc/gsc-spi.ko",
+        "drivers/misc/sbb-mux/sbb-mux.ko",
+        "drivers/misc/sscoredump/sscoredump.ko",
+        "drivers/pci/controller/dwc/pcie-exynos-gs.ko",
+        "drivers/pci/controller/dwc/pcie-exynos-gs101-rc-cal.ko",
+        "drivers/phy/samsung/phy-exynos-mipi.ko",
+        "drivers/phy/samsung/phy-exynos-mipi-dsim.ko",
+        "drivers/phy/samsung/phy-exynos-usbdrd-super.ko",
+        "drivers/pinctrl/gs/pinctrl-exynos-gs.ko",
+        "drivers/pinctrl/pinctrl-slg51000.ko",
+        "drivers/power/reset/debug-reboot.ko",
+        "drivers/regulator/max77826-gs-regulator.ko",
+        "drivers/regulator/pmic_class.ko",
+        "drivers/regulator/s2mpg10-powermeter.ko",
+        "drivers/regulator/s2mpg10-regulator.ko",
+        "drivers/regulator/s2mpg11-powermeter.ko",
+        "drivers/regulator/s2mpg11-regulator.ko",
+        "drivers/regulator/slg51000-regulator.ko",
+        "drivers/rtc/rtc-s2mpg10.ko",
+        "drivers/scsi/ufs/ufs-exynos-gs.ko",
+        "drivers/soc/google/acpm/acpm_flexpmu_dbg.ko",
+        "drivers/soc/google/acpm/acpm_mbox_test.ko",
+        "drivers/soc/google/acpm/gs_acpm.ko",
+        "drivers/soc/google/acpm/power_stats.ko",
+        "drivers/soc/google/bcm_dbg.ko",
+        "drivers/soc/google/boot_control/boot_control_sysfs.ko",
+        "drivers/soc/google/cal-if/cmupmucal.ko",
+        "drivers/soc/google/cpif/boot_device_spi.ko",
+        "drivers/soc/google/cpif/cp_thermal_zone.ko",
+        "drivers/soc/google/cpif/cpif.ko",
+        "drivers/soc/google/cpif/cpif_page.ko",
+        "drivers/soc/google/cpif/dit/exynos_dit.ko",
+        "drivers/soc/google/cpif/shm_ipc.ko",
+        "drivers/soc/google/dbgcore-dump.ko",
+        "drivers/soc/google/debug/debug-snapshot-debug-kinfo.ko",
+        "drivers/soc/google/debug/debug-snapshot-qd.ko",
+        "drivers/soc/google/debug/debug-snapshot-sfrdump.ko",
+        "drivers/soc/google/debug/dss.ko",
+        "drivers/soc/google/debug/ehld.ko",
+        "drivers/soc/google/debug/exynos-adv-tracer.ko",
+        "drivers/soc/google/debug/exynos-adv-tracer-s2d.ko",
+        "drivers/soc/google/debug/exynos-coresight.ko",
+        "drivers/soc/google/debug/exynos-coresight-etm.ko",
+        "drivers/soc/google/debug/exynos-debug-test.ko",
+        "drivers/soc/google/debug/exynos-ecc-handler.ko",
+        "drivers/soc/google/debug/itmon.ko",
+        "drivers/soc/google/debug/pixel-boot-metrics.ko",
+        "drivers/soc/google/debug/pixel-debug-test.ko",
+        "drivers/soc/google/debug/pixel-suspend-diag.ko",
+        "drivers/soc/google/debug/sjtag-driver.ko",
+        "drivers/soc/google/ect_parser.ko",
+        "drivers/soc/google/eh/eh.ko",
+        "drivers/soc/google/exynos-bcm_dbg-dump.ko",
+        "drivers/soc/google/exynos-cpuhp.ko",
+        "drivers/soc/google/exynos-cpupm.ko",
+        "drivers/soc/google/exynos-dm.ko",
+        "drivers/soc/google/exynos-pd.ko",
+        "drivers/soc/google/exynos-pd-dbg.ko",
+        "drivers/soc/google/exynos-pd_el3.ko",
+        "drivers/soc/google/exynos-pd_hsi0.ko",
+        "drivers/soc/google/exynos-pm.ko",
+        "drivers/soc/google/exynos-pmu-if.ko",
+        "drivers/soc/google/exynos-seclog.ko",
+        "drivers/soc/google/exynos_pm_qos.ko",
+        "drivers/soc/google/gs-chipid.ko",
+        "drivers/soc/google/gsa/gsa.ko",
+        "drivers/soc/google/gsa/gsa_gsc.ko",
+        # Disabled due to unmet dependencies. See b/438194676.
+        # "drivers/soc/google/hardlockup-debug.ko",
+        "drivers/soc/google/hardlockup-watchdog.ko",
+        "drivers/soc/google/kernel-top.ko",
+        "drivers/soc/google/pixel_stat/pixel_stat_sysfs.ko",
+        "drivers/soc/google/pt/slc_acpm.ko",
+        "drivers/soc/google/pt/slc_dummy.ko",
+        "drivers/soc/google/pt/slc_pmon.ko",
+        "drivers/soc/google/pt/slc_pt.ko",
+        "drivers/soc/google/s2mpu/s2mpu.ko",
+        "drivers/soc/google/sysrq-hook.ko",
+        "drivers/soc/google/vh/kernel/clocktrace.ko",
+        "drivers/soc/google/vh/kernel/mm/vh_mm.ko",
+        "drivers/soc/google/vh/kernel/pixel_em/pixel_em.ko",
+        "drivers/soc/google/vh/kernel/systrace.ko",
+        "drivers/spi/spi-s3c64xx.ko",
+        "drivers/thermal/google/gs101_spmic_thermal.ko",
+        "drivers/thermal/samsung/gpu_cooling.ko",
+        "drivers/thermal/samsung/gs_thermal.ko",
+        "drivers/tty/serial/exynos_tty.ko",
+        "drivers/usb/dwc3/dwc3-exynos-usb.ko",
+        "drivers/usb/gadget/function/usb_f_dm.ko",
+        "drivers/usb/gadget/function/usb_f_dm1.ko",
+        "drivers/usb/host/xhci-exynos.ko",
+        "drivers/usb/typec/tcpm/google/bc_max77759.ko",
+        "drivers/usb/typec/tcpm/google/google_tcpci_shim.ko",
+        "drivers/usb/typec/tcpm/google/max77759_contaminant.ko",
+        "drivers/usb/typec/tcpm/google/max77759_helper.ko",
+        "drivers/usb/typec/tcpm/google/max77779_contaminant.ko",
+        "drivers/usb/typec/tcpm/google/max777x9_contaminant.ko",
+        "drivers/usb/typec/tcpm/google/slg46826.ko",
+        "drivers/usb/typec/tcpm/google/tcpci_fusb307.ko",
+        "drivers/usb/typec/tcpm/google/tcpci_max77759.ko",
+        "drivers/usb/typec/tcpm/google/usb_psy.ko",
+        "drivers/usb/typec/tcpm/google/usbc_cooling_dev.ko",
+        "drivers/watchdog/s3c2410_wdt.ko",
+    ],
+    kernel_build = "//private/google-modules/soc/gs:gs_kernel_build",
+    deps = [
+        "//private/google-modules/bms/misc:bms-misc",
+        "//private/google-modules/trusty",
+    ],
+)
+
+kernel_modules_install(
+    name = "slider_modules_install",
+    kernel_build = ":slider",
+    kernel_modules = [":slider_ext_modules"],
+)
+
+kernel_unstripped_modules_archive(
+    name = "slider_unstripped_modules_archive",
+    kernel_build = ":slider",
+    kernel_modules = [":slider_ext_modules"],
+)
+
+merged_kernel_uapi_headers(
+    name = "slider_merged_kernel_uapi_headers",
+    kernel_build = ":slider",
+    kernel_modules = [":slider_ext_modules"],
+)
+
+write_file(
+    name = "slider_vendor_bootconfig",
+    out = "vendor-bootconfig.img",
+    content = [
+        "androidboot.boot_devices=14700000.ufs",
+        "androidboot.vh_sched_available=0",
+        "",  # newline at the end of the file
+    ],
+)
+
+slider_vendor_dlkm_modules_list(
+    name = "slider_vendor_dlkm_modules_list",
+)
+
+dtbo_image(
+    name = "slider_dtbo",
+    srcs = ["//private/google-modules/soc/gs/arch/arm64/boot/dts:dtbos"],
+    opts = [
+        "--page_size=4096",
+        "--id=/:board_id",
+        "--rev=/:board_rev",
+    ],
+)
+
+dtb_image(
+    name = "slider_dtb",
+    srcs = ["//private/google-modules/soc/gs/arch/arm64/boot/dts:dtbs"],
+    out = "dtb.img",
+)
+
+initramfs(
+    name = "slider_initramfs",
+    kernel_modules_install = ":slider_modules_install",
+    modules_list = ":vendor_boot_modules.gs101",
+    ramdisk_compression = "lz4",
+    trim_unused_modules = True,
+    vendor_boot_name = "vendor_boot",
+    vendor_ramdisk_dev_nodes = [
+        "//private/google-modules/soc/gs:vendor_dev_nodes.slider",
+    ],
+)
+
+hermetic_genrule(
+    name = "slider_dev_nodes_fragment",
+    srcs = [
+        "//private/google-modules/soc/gs:vendor_dev_nodes.slider",
+    ],
+    outs = ["vendor_dev_nodes_fragment.img"],
+    cmd = (
+        "mkbootfs -n $< | " +
+        "lz4 - -zcl >$@; "
+    ),
+)
+
+filegroup(
+    name = "slider_insmod_cfgs",
+    srcs = [
+        "insmod_cfg/init.insmod.oriole.cfg",
+        "insmod_cfg/init.insmod.raven.cfg",
+    ],
+)
+
+vendor_dlkm_image(
+    name = "slider_vendor_dlkm_image",
+    archive = True,
+    etc_files = [":slider_insmod_cfgs"],
+    kernel_modules_install = ":slider_modules_install",
+    modules_blocklist = "vendor_dlkm.blocklist.slider",
+    modules_list = ":slider_vendor_dlkm_modules_list",
+    props = "vendor_dlkm.props",
+    vendor_boot_modules_load = ":slider_initramfs",
+    deps = ["vendor_dlkm_file_contexts"],
+)
+
+filegroup(
+    name = "gki_aarch64_boot_lz4",
+    srcs = ["//common:kernel_aarch64_gki_artifacts"],
+    output_group = "boot_lz4",
+)
+
+hermetic_genrule(
+    name = "gki_aarch64_boot",
+    srcs = [":gki_aarch64_boot_lz4"],
+    outs = ["boot.img"],
+    cmd = "cp -L $< $@",
+)
+
+hermetic_genrule(
+    name = "slider_abi_gki_aarch64_pixel",
+    srcs = ["//common:gki/aarch64/symbols/pixel"],
+    outs = ["abi_gki_aarch64_pixel"],
+    cmd = "cp -L $< $@",
+)
+
+# Check that dtbo can be applied on base dtbs.
+hermetic_genrule(
+    name = "slider_check_dt_overlay",
+    srcs = ["//private/google-modules/soc/gs/arch/arm64/boot/dts:composite_dtbs"],
+    outs = ["slider_check_dt_overlay_flag_file"],
+    cmd = "touch $@",
+)
+
+slider_dist_targets = [
+    ":slider",
+    ":slider_check_dt_overlay",
+    ":slider_abi_gki_aarch64_pixel",
+    ":slider_dtb",
+    ":slider_dtbo",
+    ":slider_initramfs",
+    ":slider_dev_nodes_fragment",
+    ":slider_vendor_dlkm_image",
+    ":slider_vendor_bootconfig",
+    ":gki_aarch64_boot",
+    # At the time of writing (2022-02-04), this intentionally diverges from
+    # the behavior of build.sh-style mixed builds by also incorporating
+    # UAPI headers of external modules, while build.sh-style mixed builds
+    # always uses kernel-uapi-headers.tar.gz from GKI_DIST_DIR.
+    # To use GKI's kernel-uapi-headers.tar.gz in DIST_DIR, use
+    #     //common:kernel_aarch64_uapi_headers
+    # instead.
+    ":slider_merged_kernel_uapi_headers",
+    ":slider_modules_install",
+    ":slider_unstripped_modules_archive",
+    ":slider_insmod_cfgs",
+    "vendor_dlkm.props",
+    "vendor_dlkm_file_contexts",
+    "//common:kernel_aarch64",
+    "//common:kernel_aarch64_headers",
+    "//common:test_mappings_zip",
+    "//common:tests_zip_arm64",
+    "//private/google-modules/soc/gs/arch/arm64/boot/dts:dtbs",
+] + SLIDER_DIST_GKI_MODULES
+
+pkg_files(
+    name = "slider_dist_files",
+    srcs = slider_dist_targets,
+    strip_prefix = strip_prefix.files_only(),
+    visibility = ["//visibility:private"],
+)
+
+pkg_install(
+    name = "slider_dist",
+    srcs = [":slider_dist_files"],
+    destdir = "out/slider/dist",
+)
+
+test_suite(
+    name = "slider_tests",
+    tests = [
+        ":slider_modules_test",
+        ":slider_test",
+        "//common:kernel_aarch64_tests",
+    ],
+    # TODO(b/236871190): re-add this with the kernel_module_group
+    #+ [m + "_test" for m in _slider_modules],
+)
+
+# ---------------------------------------------------------------------------
+# cheetah (gs201 / Pixel 7 Pro) on android17-6.18 -- local port
+# ---------------------------------------------------------------------------
+
+# Release suffix (CONFIG_LOCALVERSION) for --config=cheetah, see device.bazelrc.
+exports_files(["arch/arm64/configs/cheetah_localversion_defconfig"])
+
+kernel_build(
+    name = "cheetah",
+    srcs = glob([
+        "build.config.*",
+        "**/Kconfig",
+    ]) + [
+        "Kconfig.ext",
+        "Kconfig.ext_modules",
+        "arch/arm64/configs/cheetah_gki.fragment",
+        "//common:kernel_aarch64_sources",
+        "//private/google-modules/bms/misc:bms-misc.kconfig",
+        "//private/google-modules/power/mitigation:bcl.kconfig",
+        "//private/google-modules/power/reset:reset.kconfig",
+        "//private/google-modules/touch/common:common.kconfig",
+        "//private/google-modules/touch/fts/ftm5:ftm5.kconfig",
+        "//private/google-modules/touch/sec:sec.kconfig",
+        "//private/google-modules/trusty:trusty.kconfig",
+        "//private/google-modules/video/gchips:video.gchips.kconfig",
+    ],
+    outs = [],
+    additional_kmi_symbol_lists = ["//common:aarch64_additional_kmi_symbol_lists"],
+    base_kernel = "//common:kernel_aarch64",
+    build_config = "build.config.slider",
+    collect_unstripped_modules = True,
+    defconfig_fragments = ["arch/arm64/configs/cheetah_gki.fragment"],
+    kcflags = COMMON_KCFLAGS,
+    kconfig_ext = "Kconfig.ext",
+    kmi_symbol_list = "//common:gki/aarch64/symbols/pixel",
+    make_goals = ["modules"],
+    makefile = "//common:Makefile",
+    module_outs = SLIDER_MODULE_OUTS,
+    strip_modules = True,
+    trim_nonlisted_kmi = False,
+)
+
+kernel_module(
+    name = "gs201_soc",
+    srcs = [
+        "//private/google-modules/bms/misc:headers",
+        "//private/google-modules/soc/gs:gs_soc_sources",
+        "//private/google-modules/trusty:headers",
+    ],
+    outs = GS201_SOC_OUTS,
+    kernel_build = "//private/google-modules/soc/gs:gs_kernel_build",
+    deps = [
+        "//private/google-modules/bms/misc:bms-misc",
+        "//private/google-modules/trusty",
+    ],
+)
+
+kernel_module_group(
+    name = "cheetah_ext_modules",
+    srcs = [
+        # do not sort
+        "//private/google-modules/soc/gs:gs201_soc",
+        "//private/google-modules/display:samsung",
+        "//private/google-modules/wlan/bcmdhd4389",
+        "//private/google-modules/gpu/mali_kbase",
+        "//private/google-modules/gpu/mali_pixel",
+        "//private/google-modules/lwis",
+        "//private/google-modules/bms",
+        "//private/google-modules/bms/misc:bms-misc",
+        "//private/google-modules/amplifiers/snd_soc_wm_adsp:snd-soc-wm-adsp",
+        "//private/google-modules/amplifiers/cs40l26",
+        "//private/google-modules/amplifiers/cs35l41",
+        "//private/google-modules/amplifiers/cs35l45",
+        "//private/google-modules/amplifiers/audiometrics",
+        "//private/google-modules/aoc",
+        "//private/google-modules/aoc/alsa",
+        "//private/google-modules/aoc/usb:aoc.usb",
+        "//private/google-modules/touch/common:touch.common",
+        "//private/google-modules/touch/synaptics/syna_c10:syna_touch",
+        "//private/google-modules/fingerprint/goodix/fps_touch_handler",
+        "//private/google-modules/trusty",
+        "//private/google-modules/power/mitigation:bcl",
+        "//private/google-modules/power/reset",
+        "//private/google-modules/bluetooth/broadcom:bluetooth.broadcom",
+        "//private/google-modules/nfc",
+        "//private/google-modules/video/gchips:video.gchips",
+        "//private/google-modules/uwb/kernel:uwb.dw3000",
+        "//private/google-modules/edgetpu/janeiro/drivers/edgetpu:edgetpu.janeiro",
+        "//private/google-modules/gxp/gs201:gxp",
+    ],
+)
+
+kernel_modules_install(
+    name = "cheetah_modules_install",
+    kernel_build = ":cheetah",
+    kernel_modules = [":cheetah_ext_modules"],
+)
+
+kernel_unstripped_modules_archive(
+    name = "cheetah_unstripped_modules_archive",
+    kernel_build = ":cheetah",
+    kernel_modules = [":cheetah_ext_modules"],
+)
+
+initramfs(
+    name = "cheetah_initramfs",
+    kernel_modules_install = ":cheetah_modules_install",
+    modules_list = ":vendor_kernel_boot_modules.cheetah",
+    ramdisk_compression = "lz4",
+    trim_unused_modules = True,
+    vendor_boot_name = "vendor_kernel_boot",
+    vendor_ramdisk_dev_nodes = [
+        "//private/google-modules/soc/gs:vendor_dev_nodes.slider",
+    ],
+)
+
+# Matches stock A17 vendor_kernel_boot: header v4, page 2048, mkbootimg default
+# load addresses (== stock 0x10008000/0x11000000/0x10000100/0x11f00000), one lz4
+# vendor ramdisk, empty vendor cmdline and bootconfig.
+vendor_boot_image(
+    name = "cheetah_vendor_kernel_boot",
+    outs = ["vendor_kernel_boot.img"],
+    dtb_image = "//private/devices/google/pantah/dts:cheetah_dtb",
+    header_version = 4,
+    initramfs = ":cheetah_initramfs",
+    kernel_build = ":cheetah",
+    ramdisk_compression = "lz4",
+    unpack_ramdisk = True,
+    vendor_boot_name = "vendor_kernel_boot",
+)
+
+cheetah_vendor_dlkm_modules_list(
+    name = "cheetah_vendor_dlkm_modules_list",
+)
+
+vendor_dlkm_image(
+    name = "cheetah_vendor_dlkm_image",
+    archive = True,
+    etc_files = ["insmod_cfg/init.insmod.cheetah.cfg"],
+    kernel_modules_install = ":cheetah_modules_install",
+    modules_blocklist = "vendor_dlkm.blocklist.cheetah",
+    modules_list = ":cheetah_vendor_dlkm_modules_list",
+    props = "vendor_dlkm.props",
+    vendor_boot_modules_load = ":cheetah_initramfs",
+    deps = ["vendor_dlkm_file_contexts"],
+)
+
+# AOSP first-stage init loads modules in parallel (stock bootconfig sets
+# androidboot.load_modules_parallel=true) only from a flat /lib/modules, as on
+# stock; Kleaf's initramfs always installs /lib/modules/<uname -r>/... .
+# Repack vendor_kernel_boot with a flattened ramdisk (header unchanged).
+py_binary(
+    name = "flatten_vendor_ramdisk",
+    srcs = ["tools/flatten_vendor_ramdisk.py"],
+    visibility = ["//visibility:private"],
+)
+
+hermetic_genrule(
+    name = "cheetah_vendor_kernel_boot_flat",
+    srcs = [":cheetah_vendor_kernel_boot"],
+    outs = ["cheetah_vendor_kernel_boot_flat/vendor_kernel_boot.img"],
+    cmd = """
+        set -e
+        T=$(@D)/flat_tmp; rm -rf $$T; mkdir -p $$T
+        ARGS=$$($(execpath //tools/mkbootimg:unpack_bootimg) \\
+            --boot_img $(execpath :cheetah_vendor_kernel_boot) --out $$T --format mkbootimg)
+        lz4 -d -c $$T/vendor_ramdisk00 | $(execpath :flatten_vendor_ramdisk) > $$T/flat.cpio
+        lz4 -c -l -12 --favor-decSpeed $$T/flat.cpio > $$T/vendor_ramdisk00
+        eval $(execpath //tools/mkbootimg:mkbootimg) $$ARGS --vendor_boot $@
+        rm -rf $$T
+    """,
+    tools = [
+        ":flatten_vendor_ramdisk",
+        "//tools/mkbootimg",
+        "//tools/mkbootimg:unpack_bootimg",
+    ],
+)
+
+cheetah_dist_targets = [
+    ":cheetah",
+    ":cheetah_initramfs",
+    ":cheetah_vendor_kernel_boot_flat",
+    ":cheetah_vendor_dlkm_image",
+    ":cheetah_modules_install",
+    ":cheetah_unstripped_modules_archive",
+    ":gki_aarch64_boot",
+    "//common:kernel_aarch64",
+    "//common:kernel_aarch64_system_dlkm_image",
+    "//private/devices/google/pantah/dts:cheetah_dtb",
+    "//private/devices/google/pantah/dts:cheetah_dtbo",
+]
+
+pkg_files(
+    name = "cheetah_dist_files",
+    srcs = cheetah_dist_targets,
+    strip_prefix = strip_prefix.files_only(),
+    visibility = ["//visibility:private"],
+)
+
+pkg_install(
+    name = "cheetah_dist",
+    srcs = [":cheetah_dist_files"],
+    destdir = "out/cheetah/dist",
+)

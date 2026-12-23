@@ -1,0 +1,22 @@
+# This project was upgraded with external_updater.
+# Usage: tools/external_updater/updater.sh update external/bazelbuild-rules_shell
+# For more info, check https://cs.android.com/android/platform/superproject/main/+/main:tools/external_updater/README.md
+
+name: "rules_shell"
+description: "This repository contains the Bazel ruleset for shell scripts."
+third_party {
+  license_type: NOTICE
+  last_upgrade_date {
+    year: 2025
+    month: 7
+    day: 30
+  }
+  homepage: "https://github.com/bazelbuild/rules_shell"
+  identifier {
+    type: "Git"
+    value: "https://github.com/bazelbuild/rules_shell"
+    version: "c1d71d899908e42b3fa5f1c8d63cc335141d719a"
+    closest_version: "v0.5.0"
+    primary_source: true
+  }
+}

@@ -1,0 +1,20 @@
+# This project was upgraded with external_updater.
+# Usage: tools/external_updater/updater.sh update external/bazelbuild-rules_pkg
+# For more info, check https://cs.android.com/android/platform/superproject/main/+/main:tools/external_updater/README.md
+
+name: "rules_pkg"
+description: "Bazel package building"
+third_party {
+  license_type: NOTICE
+  last_upgrade_date {
+    year: 2025
+    month: 7
+    day: 30
+  }
+  identifier {
+    type: "Git"
+    value: "https://github.com/bazelbuild/rules_pkg"
+    version: "cd7e10846f97b5cb9b184c87b4ceaf2f1b4b5d3f"
+    closest_version: "1.1.0"
+  }
+}

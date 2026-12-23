@@ -1,0 +1,8 @@
+prebuilts/kernel-build-tools kernel/prebuilts/build-tools 484fbc79adb06e140839221736e08bd5939db17e
+prebuilts/build-tools platform/prebuilts/build-tools e25d4821f50af3f6e0b87d7751dfd27037445fe5
+prebuilts/clang-tools platform/prebuilts/clang-tools 4155cb466dcd9b53c6f873829c53aa6f905449dd
+prebuilts/clang/host/linux-x86 platform/prebuilts/clang/host/linux-x86 4a7d0a5e443c27d8f68fbd46abfab464e1355a69
+prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8 platform/prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8 b1d5a0acb5df6aed7db41faedd5ff06496df6141
+prebuilts/jdk/jdk11 platform/prebuilts/jdk/jdk11 b43dc974b874d58e939c51c774276d3ed173e4e1
+prebuilts/rust-toolchain/linux-x86 platform/prebuilts/rust-toolchain/linux-x86 a04f70c5179f23eff11c58cb480acee4afb1334b
+prebuilts/ndk-r26 toolchain/prebuilts/ndk/r26 e535051ebc04204cec44bde38f62385d63180388

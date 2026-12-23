@@ -1,0 +1,3 @@
+## SPDX-License-Identifier: GPL-2.0-only
+
+obj-$(CONFIG_VH_SCHED_SHIM) += vh_sched_shim.o

@@ -1,0 +1,16 @@
+name: "bazel-contrib-rules_devicetree"
+description: "Devicetree rules for Bazel"
+third_party {
+  license_type: NOTICE
+  last_upgrade_date {
+    year: 2026
+    month: 1
+    day: 9
+  }
+  identifier {
+    type: "Git"
+    value: "https://github.com/bazel-contrib/rules_devicetree"
+    version: "daa352ef872e732f13ec8bd509684d9327c92a0a"
+    closest_version: "v0.1.4"
+  }
+}

@@ -1,0 +1,17 @@
+name: "dwarves"
+description:
+    "Pahole and other DWARF utils"
+
+third_party {
+  url {
+    type: HOMEPAGE
+    value: "https://git.kernel.org/pub/scm/devel/pahole/pahole.git/"
+  }
+  url {
+    type: GIT
+    value: "https://git.kernel.org/pub/scm/devel/pahole/pahole"
+  }
+  version: "1f2805b6eef104df3125143c949b391f6122e5b9"
+  last_upgrade_date { year: 2026 month: 4 day: 8 }
+  license_type: RESTRICTED
+}
