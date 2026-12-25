@@ -5277,6 +5277,7 @@ static int setup_s2mpu_mem(struct device *dev, struct exynos_pcie *exynos_pcie)
 
 static int exynos_pcie_rc_probe(struct platform_device *pdev)
 {
+	struct pci_dev *root_port;
 	struct exynos_pcie *exynos_pcie;
 	struct dw_pcie *pci;
 	struct dw_pcie_rp *pp;
@@ -5431,6 +5432,20 @@ static int exynos_pcie_rc_probe(struct platform_device *pdev)
 	ret = exynos_pcie_rc_add_port(pdev, pp, ch_num);
 	if (ret)
 		goto probe_fail;
+
+	/*
+	 * We power off PCIe without telling Linux, so we can't allow runtime
+	 * PM for the root port. Otherwise the PCI core polls its PME status
+	 * while the link is off or powering up, and that read hangs the bus.
+	 * The reference is kept on purpose.
+	 */
+	root_port = pci_get_slot(pp->bridge->bus, PCI_DEVFN(0, 0));
+	if (root_port) {
+		pm_runtime_get_sync(&root_port->dev);
+		pm_runtime_forbid(&root_port->dev);
+	} else {
+		dev_err(&pdev->dev, "root port not found, runtime PM left on\n");
+	}
 
 	if (exynos_pcie->use_cache_coherency)
 		exynos_pcie_rc_set_iocc(pp, 1);
