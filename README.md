@@ -12,6 +12,8 @@
 - qos: only wake the idle CPUs affected by a request change
 - sched/uclamp: drop leaked bucket counts when a runqueue empties
 - bcmdhd4389: enable RTS_IN_SUSPEND
+- pcie-exynos: keep the root port out of runtime PM (fixes random reboots from the modem link)
+- cpufreq: lower the schedutil margin from 25% to about 7%
 
 ## Build
     ./fetch-prebuilts.sh
