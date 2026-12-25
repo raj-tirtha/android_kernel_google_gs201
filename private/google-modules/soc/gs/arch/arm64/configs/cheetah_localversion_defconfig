@@ -2,4 +2,4 @@
 # "build:cheetah --defconfig_fragment" in device.bazelrc. Replaces gki_defconfig's
 # "-4k": uname -r = <version>-android17-5-g<common sha><suffix>. Set the build
 # date (.MMDDYYYY) for each release build.
-CONFIG_LOCALVERSION=".12192026"
+CONFIG_LOCALVERSION="-penguin"
