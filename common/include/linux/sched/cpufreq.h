@@ -31,7 +31,8 @@ static inline unsigned long map_util_freq(unsigned long util,
 
 static inline unsigned long map_util_perf(unsigned long util)
 {
-	return util + (util >> 2);
+	/* 1100/1024, about 7%, instead of the upstream 25% margin */
+	return util * 1100 / 1024;
 }
 #endif /* CONFIG_CPU_FREQ */
 
