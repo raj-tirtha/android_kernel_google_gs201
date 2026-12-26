@@ -22,7 +22,6 @@
 - pcie-exynos: keep the root port out of runtime PM (fixes random reboots from the modem link)
 - cpufreq: lower the schedutil margin from 25% to about 7%
 - max77759_charger: fix an endless charger interrupt that stopped the phone from sleeping
-- bcl: never clock-divide the GPU on battery voltage dips
 - display: fully turn the display controller off when the screen goes off from self refresh
 - Pixel 7 support: touch driver, device trees and module list
 
