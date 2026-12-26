@@ -634,7 +634,9 @@ exynos_disable_outputs(struct drm_device *dev, struct drm_atomic_state *old_stat
 			*disabling_crtc_mask |= drm_crtc_mask(crtc);
 		}
 
-		if (old_crtc_state->active && drm_atomic_crtc_needs_modeset(new_crtc_state)) {
+		/* also covers a full disable from self refresh, where old active is false */
+		if (exynos_crtc_needs_disable(old_crtc_state, new_crtc_state) &&
+		    drm_atomic_crtc_needs_modeset(new_crtc_state)) {
 			DPU_ATRACE_BEGIN("crtc_disable");
 
 			funcs = crtc->helper_private;
