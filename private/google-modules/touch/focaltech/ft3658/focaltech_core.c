@@ -37,11 +37,12 @@
 #include <linux/of_device.h>
 #include <linux/of_gpio.h>
 #include <linux/of_irq.h>
+#include <linux/pinctrl/consumer.h>
 #if defined(CONFIG_FB)
 #include <linux/notifier.h>
 #include <linux/fb.h>
 #elif defined(CONFIG_DRM)
-#if defined(CONFIG_DRM_PANEL)
+#if defined(CONFIG_DRM_PANEL) && !IS_ENABLED(CONFIG_TOUCHSCREEN_PANEL_BRIDGE)
 #include <drm/drm_panel.h>
 #elif defined(CONFIG_ARCH_MSM)
 #include <linux/msm_drm_notify.h>
@@ -1782,7 +1783,7 @@ static void fts_populate_mutual_channel(struct fts_ts_data *ts_data,
         TOUCH_OFFLOAD_FRAME_SIZE_2D(mutual_strength->rx_size,
             mutual_strength->tx_size);
 
-    memcpy(mutual_strength->data, ts_data->heatmap_buff,
+    memcpy(mutual_strength->data_flex, ts_data->heatmap_buff,
         mutual_strength->tx_size * mutual_strength->rx_size * sizeof(u16));
 }
 
@@ -1817,11 +1818,11 @@ static void fts_populate_self_channel(struct fts_ts_data *ts_data,
 
     if (ss_type == SS_WATER) {
         /* Copy Water-SS. */
-        memcpy(self_strength->data, ts_data->heatmap_buff + idx_ss_water,
+        memcpy(self_strength->data_flex, ts_data->heatmap_buff + idx_ss_water,
             ss_size);
     } else {
         /* Copy Normal-SS. */
-        memcpy(self_strength->data, ts_data->heatmap_buff + idx_ss_normal,
+        memcpy(self_strength->data_flex, ts_data->heatmap_buff + idx_ss_normal,
             ss_size);
     }
 }
@@ -2513,8 +2514,7 @@ static int fts_parse_dt(struct device *dev, struct fts_ts_platform_data *pdata)
     }
 
     /* reset, irq gpio info */
-    pdata->reset_gpio = of_get_named_gpio_flags(np, "focaltech,reset-gpio",
-                        0, &pdata->reset_gpio_flags);
+    pdata->reset_gpio = of_get_named_gpio(np, "focaltech,reset-gpio", 0);
     if (pdata->reset_gpio < 0)
         FTS_ERROR("Unable to get reset_gpio");
 
@@ -2557,8 +2557,7 @@ static int fts_parse_dt(struct device *dev, struct fts_ts_platform_data *pdata)
         FTS_DEBUG("mm2px = %d", pdata->mm2px);
     }
 
-    pdata->irq_gpio = of_get_named_gpio_flags(np, "focaltech,irq-gpio",
-                      0, &pdata->irq_gpio_flags);
+    pdata->irq_gpio = of_get_named_gpio(np, "focaltech,irq-gpio", 0);
     if (pdata->irq_gpio < 0)
         FTS_ERROR("Unable to get irq_gpio");
 
@@ -2688,7 +2687,7 @@ static int fb_notifier_callback(struct notifier_block *self,
     return 0;
 }
 #elif defined(CONFIG_DRM)
-#if defined(CONFIG_DRM_PANEL)
+#if defined(CONFIG_DRM_PANEL) && !IS_ENABLED(CONFIG_TOUCHSCREEN_PANEL_BRIDGE)
 static struct drm_panel *active_panel;
 
 static int drm_check_dt(struct device_node *np)
@@ -2848,7 +2847,7 @@ static int fts_ts_probe_entry(struct fts_ts_data *ts_data)
             FTS_ERROR("device-tree parse fail");
 
 #if defined(CONFIG_DRM)
-#if defined(CONFIG_DRM_PANEL)
+#if defined(CONFIG_DRM_PANEL) && !IS_ENABLED(CONFIG_TOUCHSCREEN_PANEL_BRIDGE)
         ret = drm_check_dt(ts_data->dev->of_node);
         if (ret) {
             FTS_ERROR("parse drm-panel fail");
@@ -3139,9 +3138,9 @@ static int fts_ts_probe_entry(struct fts_ts_data *ts_data)
     if (ret) {
         FTS_ERROR("[FB]Unable to register fb_notifier: %d", ret);
     }
-#elif defined(CONFIG_DRM_PANEL) || defined(CONFIG_ARCH_MSM)
+#elif (defined(CONFIG_DRM_PANEL) && !IS_ENABLED(CONFIG_TOUCHSCREEN_PANEL_BRIDGE)) || defined(CONFIG_ARCH_MSM)
     ts_data->fb_notif.notifier_call = drm_notifier_callback;
-#if defined(CONFIG_DRM_PANEL)
+#if defined(CONFIG_DRM_PANEL) && !IS_ENABLED(CONFIG_TOUCHSCREEN_PANEL_BRIDGE)
     if (active_panel) {
         ret = drm_panel_notifier_register(active_panel, &ts_data->fb_notif);
         if (ret)
@@ -3286,7 +3285,7 @@ static int fts_ts_remove_entry(struct fts_ts_data *ts_data)
     if (fb_unregister_client(&ts_data->fb_notif))
         FTS_ERROR("[FB]Error occurred while unregistering fb_notifier.");
 #elif defined(CONFIG_DRM)
-#if defined(CONFIG_DRM_PANEL)
+#if defined(CONFIG_DRM_PANEL) && !IS_ENABLED(CONFIG_TOUCHSCREEN_PANEL_BRIDGE)
     if (active_panel)
         drm_panel_notifier_unregister(active_panel, &ts_data->fb_notif);
 #elif defined(CONFIG_ARCH_MSM)
