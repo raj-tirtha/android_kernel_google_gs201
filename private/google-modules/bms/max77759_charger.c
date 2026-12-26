@@ -99,6 +99,11 @@
  * if system keeps going in and out of AICL regulation.
  * No evidenvce of this happening so far.
  */
+/*
+ * SYS_UVLO1/2 stay masked: google_bcl handles them through the vdroop GPIOs.
+ * The IRQ handler below never clears them, so an unmasked latched UVLO keeps
+ * the level IRQ asserted: an endless IRQ storm that also blocks suspend.
+ */
 static u8 max77759_int_mask[MAX77759_CHG_INT_COUNT] = {
 	(u8)~(MAX77759_CHG_INT_MASK_AICL_M |
 	  MAX77759_CHG_INT_MASK_CHGIN_M |
@@ -107,8 +112,6 @@ static u8 max77759_int_mask[MAX77759_CHG_INT_COUNT] = {
 	  MAX77759_CHG_INT_INLIM_I_MASK |
 	  MAX77759_CHG_INT_MASK_THM2_M_MASK),
 	(u8)~(MAX77759_CHG_INT2_MASK_INSEL_M |
-	  MAX77759_CHG_INT2_MASK_SYS_UVLO1_M |
-	  MAX77759_CHG_INT2_MASK_SYS_UVLO2_M |
 	  MAX77759_CHG_INT2_MASK_CHG_STA_TO_M |
 	  MAX77759_CHG_INT2_MASK_CHG_STA_DONE_M),
 };
@@ -192,7 +195,8 @@ int max77759_external_reg_read(struct device *dev, uint8_t reg, uint8_t *val)
 	if (max77759_resume_check(data))
 		return -EAGAIN;
 
-	if (max77759_readn(data->regmap, reg, val, 2) < 0)
+	/* callers pass a single byte */
+	if (max77759_reg_read(data->regmap, reg, val) < 0)
 		return -EINVAL;
 
 	return 0;
