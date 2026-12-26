@@ -37,6 +37,21 @@ _CHEETAH_DTBOS = [
     "gs201-cheetah-mp",
 ]
 
+_PANTHER_DTBOS = [
+    "gs201-panther-proto1",
+    "gs201-panther-proto1_1",
+    "gs201-panther-proto1_1-wingboard",
+    "gs201-panther-evt1",
+    "gs201-panther-evt1-wingboard",
+    "gs201-panther-evt1_1",
+    "gs201-panther-evt1_1-wingboard",
+    "gs201-panther-dvt1",
+    "gs201-panther-pvt1",
+    "gs201-panther-mp",
+]
+
+_DTBOS = _CHEETAH_DTBOS + _PANTHER_DTBOS
+
 devicetree_library(
     name = "dtsi",
     hdrs = glob([
@@ -60,19 +75,25 @@ devicetree_library(
     name = name + "_dtso",
     src = name + ".dts",
     out = name + ".dtso",
-) for name in _CHEETAH_DTBOS]
+) for name in _DTBOS]
 
 [dtbo(
     name = name + ".dtbo",
     srcs = [name + ".dtso"],
     deps = [":dtsi"],
-) for name in _CHEETAH_DTBOS]
+) for name in _DTBOS]
 
 # Build-time check that the production overlay applies to the base DT.
 dtb_composite(
     name = "gs201-cheetah-mp-gs201-b0.dtb",
     base = "gs201-b0.dtb",
     overlays = ["gs201-cheetah-mp.dtbo"],
+)
+
+dtb_composite(
+    name = "gs201-panther-mp-gs201-b0.dtb",
+    base = "gs201-b0.dtb",
+    overlays = ["gs201-panther-mp.dtbo"],
 )
 
 filegroup(
@@ -82,7 +103,7 @@ filegroup(
 
 filegroup(
     name = "dtbos",
-    srcs = [name + ".dtbo" for name in _CHEETAH_DTBOS],
+    srcs = [name + ".dtbo" for name in _DTBOS],
 )
 
 dtb_image(

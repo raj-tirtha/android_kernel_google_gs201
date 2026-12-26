@@ -9,16 +9,17 @@ kernel_module(
         "**/*.h",
     ]) + [
         "Kbuild",
+        "Makefile",
         "include/firmware/fw_sample.i",
-        "//private/google-modules/display/samsung:headers",
-        "//private/google-modules/display/samsung/include:headers",
+        "//private/google-modules/display:headers",
+        "//private/google-modules/display/include:headers",
         "//private/google-modules/soc/gs:gs_soc_headers",
         "//private/google-modules/touch/common:headers",
     ],
     outs = [
         "focal_touch.ko",
     ],
-    kernel_build = "//private/devices/google/common:kernel",
+    kernel_build = "//private/google-modules/soc/gs:gs_kernel_build",
     visibility = [
         "//private/devices/google:__subpackages__",
         "//private/google-modules/soc/gs:__pkg__",
