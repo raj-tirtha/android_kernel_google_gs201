@@ -6645,6 +6645,9 @@ int
 dhd_ndo_enable(dhd_pub_t * dhd, int ndo_enable)
 {
 	int retcode;
+#ifdef WL_CFG80211
+	int i;
+#endif /* WL_CFG80211 */
 
 	if (dhd == NULL)
 		return -1;
@@ -6670,6 +6673,22 @@ dhd_ndo_enable(dhd_pub_t * dhd, int ndo_enable)
 	else
 		DHD_TRACE(("%s: successfully enabed ndo offload to %d\n",
 			__FUNCTION__, ndo_enable));
+
+#ifdef WL_CFG80211
+	/* The connected STA may be on a secondary interface (wlan1) */
+	for (i = 1; i < DHD_MAX_IFS; i++) {
+		struct net_device *net = dhd_idx2net(dhd, i);
+		int err;
+
+		if (!net || !IS_STA_IFACE(ndev_to_wdev(net)))
+			continue;
+		err = dhd_wl_ioctl_set_intiovar(dhd, "ndoe",
+			ndo_enable, WLC_SET_VAR, TRUE, i);
+		if (err)
+			DHD_ERROR(("%s: failed to set ndo to %d on ifidx %d, err = %d\n",
+				__FUNCTION__, ndo_enable, i, err));
+	}
+#endif /* WL_CFG80211 */
 
 	return retcode;
 }

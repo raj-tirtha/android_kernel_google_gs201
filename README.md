@@ -29,6 +29,7 @@ Newest, compile-tested only, not in a full build yet:
 - acpm: fix a too early timeout that can panic the kernel
 - lwis: fix a possible crash when the camera closes
 - aoc: fix mailbox queue errors on every boot
+- bcmdhd4389: let the Wi-Fi chip answer IPv6 neighbour checks on wlan1 too, so the router does not keep waking the phone
 
 ## Build
     ./fetch-prebuilts.sh

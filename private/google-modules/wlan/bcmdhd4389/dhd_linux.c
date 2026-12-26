@@ -13828,7 +13828,7 @@ done:
 /*
  * Neighbor Discovery Offload: Called when an interface
  * is assigned with ipv6 address.
- * Handles only primary interface
+ * Handles every STA interface: Android can switch Wi-Fi over to wlan1.
  */
 int dhd_inet6addr_notifier_call(struct notifier_block *this, unsigned long event, void *ptr)
 {
@@ -13839,7 +13839,8 @@ int dhd_inet6addr_notifier_call(struct notifier_block *this, unsigned long event
 	int idx;
 
 	/* Filter notifications meant for non Broadcom devices */
-	if (inet6_ifa->idev->dev->netdev_ops != &dhd_ops_pri) {
+	if ((inet6_ifa->idev->dev->netdev_ops != &dhd_ops_pri) &&
+	    (inet6_ifa->idev->dev->netdev_ops != &dhd_ops_virt)) {
 			return NOTIFY_DONE;
 	}
 
