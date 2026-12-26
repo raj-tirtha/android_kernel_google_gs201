@@ -1,12 +1,19 @@
-# Linux 6.18 for Pixel 7 Pro (cheetah), Penguin OS test branch
+# Kalahari: Linux 6.18 for Pixel 7 Pro (cheetah) and Pixel 7 (panther)
 
-**Work in progress.** Pixel 7 Pro only. Pixel 7 (panther) is not set up yet.
+**Work in progress, test branch for Penguin OS.** One kernel for both phones.
+
+| Phone | Status |
+|---|---|
+| Pixel 7 Pro | Boots, in daily testing |
+| Pixel 7 | Builds, **not booted yet**. Testers only |
 
 ## Credits
 - The 6.18 port is by **rchris494**: https://xdaforums.com/t/pixel-7-pro-cheetah-stock-android-17-on-linux-6-18.4804576/
   The first commit is his 6.18.69 source release (2026-12-19), unchanged.
 - QoS idle wakeup fix: Sultan Alsawaf
 - uclamp leak fix: Kevin Trejo (Espada kernel)
+- ACPM and camera (LWIS) crash fixes: Daniel Micay (GrapheneOS)
+- AoC mailbox fix: maade93791 (GrapheneOS 6.18 kernel)
 
 ## Changes on top
 - qos: only wake the idle CPUs affected by a request change
@@ -14,6 +21,15 @@
 - bcmdhd4389: enable RTS_IN_SUSPEND
 - pcie-exynos: keep the root port out of runtime PM (fixes random reboots from the modem link)
 - cpufreq: lower the schedutil margin from 25% to about 7%
+- max77759_charger: fix an endless charger interrupt that stopped the phone from sleeping
+- bcl: never clock-divide the GPU on battery voltage dips
+- display: fully turn the display controller off when the screen goes off from self refresh
+- Pixel 7 support: touch driver, device trees and module list
+
+Newest, compile-tested only, not in a full build yet:
+- acpm: fix a too early timeout that can panic the kernel
+- lwis: fix a possible crash when the camera closes
+- aoc: fix mailbox queue errors on every boot
 
 ## Build
     ./fetch-prebuilts.sh
