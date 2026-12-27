@@ -25,11 +25,12 @@
 - display: fully turn the display controller off when the screen goes off from self refresh
 - Pixel 7 support: touch driver, device trees and module list
 
-Newest, compile-tested only, not in a full build yet:
+Newest, in testing:
 - acpm: fix a too early timeout that can panic the kernel
 - lwis: fix a possible crash when the camera closes
 - aoc: fix mailbox queue errors on every boot
 - bcmdhd4389: let the Wi-Fi chip answer IPv6 neighbour checks on wlan1 too, so the router does not keep waking the phone
+- aoc: don't start the logging and debug services
 
 ## Build
     ./fetch-prebuilts.sh
