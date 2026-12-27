@@ -31,6 +31,7 @@ Newest, in testing:
 - aoc: fix mailbox queue errors on every boot
 - bcmdhd4389: let the Wi-Fi chip answer IPv6 neighbour checks on wlan1 too, so the router does not keep waking the phone
 - aoc: don't start the logging and debug services
+- panel: tell the camera HAL when the screen turns off, so it stops the rear light sensor
 
 ## Build
     ./fetch-prebuilts.sh

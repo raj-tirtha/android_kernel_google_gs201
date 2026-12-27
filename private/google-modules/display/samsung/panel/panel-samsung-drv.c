@@ -4737,6 +4737,7 @@ static void notify_panel_mode_changed_worker(struct work_struct *work)
 		container_of(work, struct notify_state_change, work);
 	struct exynos_panel *ctx =
 		container_of(notify_state_change, struct exynos_panel, notify_panel_mode_changed);
+	enum display_state power_state;
 
 	disp_stats_update_state(ctx);
 
@@ -4748,6 +4749,16 @@ static void notify_panel_mode_changed_worker(struct work_struct *work)
 	}
 
 	sysfs_notify(&ctx->bl->dev.kobj, NULL, "state");
+
+	mutex_lock(&ctx->bl_state_lock);
+	power_state = get_current_display_state_locked(ctx);
+	mutex_unlock(&ctx->bl_state_lock);
+
+	/* Avoid spurious notifications */
+	if (power_state != ctx->notified_power_state) {
+		sysfs_notify(&ctx->dev->kobj, NULL, "power_state");
+		ctx->notified_power_state = power_state;
+	}
 }
 
 int exynos_panel_common_init(struct mipi_dsi_device *dsi,
@@ -4821,6 +4832,7 @@ int exynos_panel_common_init(struct mipi_dsi_device *dsi,
 	ctx->panel_idle_enabled = exynos_panel_func && exynos_panel_func->set_self_refresh != NULL;
 	INIT_DELAYED_WORK(&ctx->idle_work, panel_idle_work);
 
+	ctx->notified_power_state = DISPLAY_STATE_MAX;
 	INIT_WORK(&ctx->notify_panel_mode_changed.work, notify_panel_mode_changed_worker);
 
 	mutex_init(&ctx->mode_lock);
