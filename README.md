@@ -23,6 +23,7 @@
 - Pixel 7 support: touch driver, device trees and module list
 
 Newest, in testing:
+- pixel_em: wait for cpufreq, so the CPU capacities are right on every boot
 - sched_shim: keep boosted RT tasks (SurfaceFlinger) off the little cores
 - acpm: fix a too early timeout that can panic the kernel
 - lwis: fix a possible crash when the camera closes

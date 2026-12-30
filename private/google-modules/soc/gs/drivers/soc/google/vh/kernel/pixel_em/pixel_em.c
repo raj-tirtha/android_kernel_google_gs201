@@ -102,9 +102,36 @@ static void pixel_em_free_profile(struct pixel_em_profile *);
 static int pixel_em_publish_profile(struct pixel_em_profile *);
 static void pixel_em_unpublish_profile(struct pixel_em_profile *);
 
+/*
+ * The CPU capacities are only final once every cpufreq policy is online. The
+ * energy model shows up earlier, and a profile built in between would write the
+ * raw device tree capacities back. The policy lock waits for a policy that is
+ * still coming online.
+ */
+static int pixel_em_wait_cpufreq(void)
+{
+	int cpu;
+
+	for_each_possible_cpu(cpu) {
+		struct cpufreq_policy *policy = cpufreq_cpu_get(cpu);
+
+		if (!policy)
+			return -EPROBE_DEFER;
+		down_read(&policy->rwsem);
+		up_read(&policy->rwsem);
+		cpufreq_cpu_put(policy);
+	}
+
+	return 0;
+}
+
 static int pixel_em_init_cpu_layout(void)
 {
 	int i, ret;
+
+	ret = pixel_em_wait_cpufreq();
+	if (ret)
+		return ret;
 
 	ret = init_pixel_cpu();
 	if (ret)
