@@ -11,14 +11,11 @@
 - The 6.18 port is by **rchris494**: https://xdaforums.com/t/pixel-7-pro-cheetah-stock-android-17-on-linux-6-18.4804576/
   The first commit is his 6.18.69 source release (2026-12-19), unchanged.
 - QoS idle wakeup fix: Sultan Alsawaf
-- uclamp leak fix: Kevin Trejo (Espada kernel)
 - ACPM and camera (LWIS) crash fixes: Daniel Micay (GrapheneOS)
 - AoC mailbox fix: maade93791 (GrapheneOS 6.18 kernel)
 
 ## Changes on top
 - qos: only wake the idle CPUs affected by a request change
-- sched/uclamp: drop leaked bucket counts when a runqueue empties
-- bcmdhd4389: enable RTS_IN_SUSPEND
 - pcie-exynos: keep the root port out of runtime PM (fixes random reboots from the modem link)
 - cpufreq: lower the schedutil margin from 25% to about 7%
 - max77759_charger: fix an endless charger interrupt that stopped the phone from sleeping
@@ -26,6 +23,7 @@
 - Pixel 7 support: touch driver, device trees and module list
 
 Newest, in testing:
+- sched_shim: keep boosted RT tasks (SurfaceFlinger) off the little cores
 - acpm: fix a too early timeout that can panic the kernel
 - lwis: fix a possible crash when the camera closes
 - aoc: fix mailbox queue errors on every boot
