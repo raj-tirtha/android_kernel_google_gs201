@@ -21,7 +21,8 @@
  *
  * RT placement (android_rvh_select_task_rq_rt / android_rvh_find_lowest_rq),
  * a reduced form of vh_sched's find_least_loaded_cpu(): an RT task that fits
- * the little cluster wakes on an idle little CPU (previous CPU first), and the
+ * the little cluster wakes on an idle little CPU (previous CPU first), one that
+ * does not fit wakes on the smallest idle CPU that does, and the
  * push/pull search prefers the idle CPU with the lowest capacity. Upstream
  * keeps a woken RT task on its previous CPU and treats an idle big CPU as the
  * best target, so SurfaceFlinger and the composer threads ended up on the big
@@ -306,6 +307,24 @@ static inline bool cpu_idle_little(int cpu)
 	       available_idle_cpu(cpu);
 }
 
+/* idle CPU with the lowest capacity that still covers req, previous CPU first */
+static int idle_cpu_fitting(struct task_struct *p, int prev_cpu, unsigned long req)
+{
+	unsigned long cap, best_cap = ULONG_MAX;
+	int cpu, best = -1;
+
+	for_each_cpu_and(cpu, p->cpus_ptr, cpu_active_mask) {
+		cap = arch_scale_cpu_capacity(cpu);
+		if (cap < req || !available_idle_cpu(cpu))
+			continue;
+		if (cap < best_cap || (cap == best_cap && cpu == prev_cpu)) {
+			best = cpu;
+			best_cap = cap;
+		}
+	}
+	return best;
+}
+
 static void shim_select_task_rq_rt(void *data, struct task_struct *p, int prev_cpu, int sd_flag,
 				   int wake_flags, int *new_cpu)
 {
@@ -316,10 +335,18 @@ static void shim_select_task_rq_rt(void *data, struct task_struct *p, int prev_c
 	if (!(sd_flag & (SD_BALANCE_WAKE | SD_BALANCE_FORK)) || p->nr_cpus_allowed == 1)
 		return;
 
-	/* like rt_task_fits_capacity(): needs more than a little CPU -> upstream */
+	/*
+	 * Needs more than a little CPU: take an idle CPU that fits. Upstream keeps
+	 * a sync wakeup on the waking CPU without checking the capacity, and a
+	 * boosted task there only drives the little cluster to its top frequency.
+	 */
 	req = min(uclamp_eff_value(p, UCLAMP_MIN), uclamp_eff_value(p, UCLAMP_MAX));
-	if (req > little_capacity())
+	if (req > little_capacity()) {
+		cpu = idle_cpu_fitting(p, prev_cpu, req);
+		if (cpu >= 0)
+			*new_cpu = cpu;
 		return;
+	}
 
 	if (cpumask_test_cpu(prev_cpu, p->cpus_ptr) && cpu_idle_little(prev_cpu)) {
 		*new_cpu = prev_cpu;
