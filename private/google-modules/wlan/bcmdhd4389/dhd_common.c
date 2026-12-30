@@ -36,9 +36,9 @@
 #include <dhd_ip.h>
 #include <bcmevent.h>
 #include <dhdioctl.h>
-#if defined(DHD_SDTC_ETB_DUMP) || defined(DHD_CUSTOM_CONFIG_RTS_IN_SUSPEND)
+#ifdef DHD_SDTC_ETB_DUMP
 #include <bcmiov.h>
-#endif
+#endif /* DHD_SDTC_ETB_DUMP */
 
 #ifdef BCMDBG
 #include <dhd_macdbg.h>
